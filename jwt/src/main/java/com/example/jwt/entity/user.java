@@ -1,20 +1,19 @@
 package com.example.jwt.entity;
+
 import jakarta.persistence.*;
 import lombok.*;
-
-import org.apache.catalina.Role;
-import org.springframework.security.*;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-
 import java.util.Collection;
 import java.util.List;
+
 @Data
 @Builder
+@NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "_user")
+@Table(name="_user")
 public class user implements UserDetails
 {
     @Id
@@ -22,39 +21,47 @@ public class user implements UserDetails
     private Long id;
 
     @Column(nullable = false)
-    private String Name;
+    private String name;
 
-    @Column(unique =  true, nullable = false)
-    private String Email;
+    @Column(unique = true, nullable = false)
+    private String email;
 
     @Column(nullable = false)
-    private String Password;
+    private String password;
 
     @Enumerated(EnumType.STRING)
     private Role role;
 
+    
     @Override
-    public Collection<? extends GrantedAuthority> getAuthorities()
+    public Collection getAuthorities()
     {
-        return List.of(new SimpleGrantedAuthority("ROLE_"+role.getName()));
+        return List.of(new SimpleGrantedAuthority("ROLE_"+role.name()));
     }
 
     @Override
     public String getUsername()
     {
-        return Email;
+        return email;
     }
     @Override
-    public boolean isAccountNotExpired()
+    public String getPassword()
+    {
+        return password;
+    }
+    @Override
+    public boolean isAccountNonExpired()
     {
         return true;
     }
     @Override
-    public boolean isAccountNotLocked()
+    public boolean isAccountNonLocked()
     {
         return true;
     }
-    @Override boolean isCredentialsNotExpired()
+
+    @Override 
+    public boolean isCredentialsNonExpired()
     {
         return true;
     }
@@ -64,4 +71,5 @@ public class user implements UserDetails
     {
         return true;
     }
+
 }

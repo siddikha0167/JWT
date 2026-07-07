@@ -1,11 +1,14 @@
 package com.example.jwt.services;
 
+import java.util.function.Function;
 import java.util.Date;
+import java.security.Key;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Function;
 
 import org.springframework.security.core.userdetails.UserDetails;
+
 import org.springframework.stereotype.Service;
 
 import io.jsonwebtoken.Claims;
@@ -17,7 +20,7 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JwtServices 
 {
-    private static final String SECRET_KEY="d8d77f9254cfa70a0772dd679ae7ce3e9be3a94578e0b74b7c40a5d6d4e368bc";
+    private static final String SECRET_KEY="9d2815dabe13b537654b81be029678cc3a3d6387f2b9c3925135faac4725268e";
 
     public String extractUsername(String token)
     {
@@ -33,36 +36,41 @@ public class JwtServices
     {
         return generateToken(new HashMap<>(),userDetails);
     }
-    public String generateString(Map <String, Object> extraClaims, UserDetails userDetails)
+    public String generateToken(Map <String, Object> extraClaims, UserDetails userDetails)
     {
         return Jwts.builder()
         .setClaims(extraClaims)
         .setSubject(userDetails.getUsername())
-        .setIssuedAt(new Date(System.currentTimeMillis()))
-        .setExpiration(new Date(System.currentTimeMillis()+1000*60*60*24))
-        .signwith(getSignInKey(),SignatureAlgorithm.HS256)
+        .setIssuedAt(Date.from(Instant.now()))
+        .setExpiration(Date.from(Instant.now().plusSeconds(60 * 60 * 24)))
+        .signWith(getSignInKey(), SignatureAlgorithm.HS256)
         .compact();
     }
-    public boolean isTokenValid(String token,UserDetails userDetails)
+    public boolean isTokenValid(String token , UserDetails userDetails)
     {
-      final String username = extractUsername(token);
-      return (username.equals(userDetails.getUsername())) && !isTokenExpried(token);  
+        final String username = extractUsername(token);
+        return (username.equals(userDetails.getUsername())) && !isTokenExpired(token);
     }
-    public Date extractExpiration(String token)
+    public  Date extractExpiration(String token)
     {
-      return extractClaim(token, Claims:: getExpiration());
+        return extractClaim(token, Claims::getExpiration);
     }
     private Claims extractAllClaims(String token)
     {
-      return Jwts.paraserBuilder()
-      .setSigningKey(getSignInKey())
-      .build()
-      .parseClaimsJws(token)
-      .getBody();
+        return Jwts.parserBuilder()
+            .setSigningKey(getSignInKey())
+            .build()
+            .parseClaimsJws(token)
+            .getBody();
     }
     private Key getSignInKey()
     {
-      byte [] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
-      return Keys.hmacShaKeyFor(keyBytes);
+        byte [] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
+        return Keys.hmacShaKeyFor(keyBytes);
     }
-  }
+
+    private boolean isTokenExpired(String token)
+    {
+        return extractExpiration(token).before(Date.from(Instant.now()));
+    }
+}
